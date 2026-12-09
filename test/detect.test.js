@@ -2740,6 +2740,25 @@ test("welcome-back catches a name wrapped in an inline element after the comma (
   assert.deepStrictEqual(lines("<h1>Welcome back, <span>World</span></h1>\n"), [], "generic greeting word in inline tag");
 });
 
+test("welcome-back catches a name concatenated after the comma", () => {
+  const lines = (src, file) =>
+    scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "welcome-back").map((f) => f.line);
+
+  for (const [src, file] of [
+    ['const title = "Welcome back, " + user.name;\n', "Home.tsx"],
+    ['Text("Welcome back, " + user.name)\n', "HomeScreen.kt"],
+    ["Text('Welcome back, ' + user.name)\n", "home_screen.dart"],
+    ['Text("Welcome back, " + user.name)\n', "HomeView.swift"],
+    ['const title = "Hi, " + name;\n', "Home.tsx"],
+    ['const title = "Good morning, " + user.firstName;\n', "Home.tsx"],
+  ]) {
+    assert.deepStrictEqual(lines(src, file), [1], src);
+  }
+
+  assert.deepStrictEqual(lines('const note = "Welcome back, " + "we have updated the team page.";\n', "Home.tsx"), []);
+  assert.deepStrictEqual(lines('console.log("Welcome back, " + user.name);\n', "Home.tsx"), []);
+});
+
 test("XML ignore comments work", () => {
   const src = '<resources>\n  <!-- unslop-anything-ignore template-theme -->\n  <color name="purple_500">#6200EE</color>\n</resources>\n';
   assert.deepStrictEqual(scanSource(src, "colors.xml"), []);
